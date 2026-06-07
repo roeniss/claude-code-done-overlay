@@ -51,7 +51,7 @@ bash ~/.claude/plugins/cache/claude-code-done-overlay/claude-code-done-overlay/*
 ## 업데이트
 
 ```bash
-claude plugin marketplace update claude-code-done-overlay
+claude plugin marketplace update roeniss
 claude plugin update claude-code-done-overlay
 ```
 
@@ -61,7 +61,7 @@ claude plugin update claude-code-done-overlay
 
 ```bash
 claude plugin uninstall claude-code-done-overlay
-claude plugin marketplace remove claude-code-done-overlay
+claude plugin marketplace remove roeniss
 ```
 
 ## 지원 플랫폼

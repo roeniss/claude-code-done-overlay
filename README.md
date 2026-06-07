@@ -51,7 +51,7 @@ Duplicate prevention: if an overlay is already showing, a new invocation does no
 ## Update
 
 ```bash
-claude plugin marketplace update claude-code-done-overlay
+claude plugin marketplace update roeniss
 claude plugin update claude-code-done-overlay
 ```
 
@@ -61,7 +61,7 @@ Restart Claude Code to apply.
 
 ```bash
 claude plugin uninstall claude-code-done-overlay
-claude plugin marketplace remove claude-code-done-overlay
+claude plugin marketplace remove roeniss
 ```
 
 ## Platform Support

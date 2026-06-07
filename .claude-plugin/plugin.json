@@ -1,6 +1,6 @@
 {
   "name": "claude-code-done-overlay",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Fullscreen overlay notification when Claude Code finishes responding — never miss when Claude is ready",
   "author": {
     "name": "roeniss"
@@ -12,6 +12,5 @@
     "macos",
     "linux",
     "hooks"
-  ],
-  "postInstall": "bash scripts/post-install.sh"
+  ]
 }
