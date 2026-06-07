@@ -10,6 +10,7 @@
     "notification",
     "overlay",
     "macos",
+    "linux",
     "hooks"
   ],
   "postInstall": "bash scripts/post-install.sh"
