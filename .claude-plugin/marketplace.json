@@ -9,7 +9,7 @@
       "name": "claude-code-done-overlay",
       "source": "./",
       "description": "Fullscreen overlay notification when Claude Code finishes responding — never miss when Claude is ready",
-      "version": "1.0.1"
+      "version": "1.0.2"
     }
   ]
 }

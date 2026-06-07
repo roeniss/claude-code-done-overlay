@@ -109,7 +109,11 @@ fn play_chime() -> Option<rodio::OutputStream> {
 
 impl eframe::App for OverlayApp {
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
-        egui::Color32::TRANSPARENT.to_normalized_gamma_f32()
+        // The dark tint is applied here (uniform, known alpha) rather than via a
+        // semi-transparent panel fill — over a transparent window an egui fill
+        // composites much lighter than its nominal alpha. ~0.90 matches the
+        // look of the original AppKit overlay.
+        [0.0, 0.0, 0.0, 0.90]
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -126,39 +130,41 @@ impl eframe::App for OverlayApp {
             return;
         }
 
-        let panel = egui::Frame::none().fill(egui::Color32::from_rgba_unmultiplied(0, 0, 0, 191));
-        egui::CentralPanel::default().frame(panel).show(ctx, |ui| {
-            let avail = ui.available_height();
-            ui.vertical_centered(|ui| {
-                ui.spacing_mut().item_spacing.y = 16.0;
-                ui.add_space(avail * 0.32);
+        // No panel fill — the dark tint comes from clear_color above.
+        egui::CentralPanel::default()
+            .frame(egui::Frame::none())
+            .show(ctx, |ui| {
+                let avail = ui.available_height();
+                ui.vertical_centered(|ui| {
+                    ui.spacing_mut().item_spacing.y = 16.0;
+                    ui.add_space(avail * 0.32);
 
-                // Accent dot — drawn (not a glyph) so it renders regardless of fonts.
-                let (rect, _) =
-                    ui.allocate_exact_size(egui::vec2(56.0, 56.0), egui::Sense::hover());
-                ui.painter().circle_filled(rect.center(), 24.0, ACCENT);
+                    // Accent dot — drawn (not a glyph) so it renders regardless of fonts.
+                    let (rect, _) =
+                        ui.allocate_exact_size(egui::vec2(56.0, 56.0), egui::Sense::hover());
+                    ui.painter().circle_filled(rect.center(), 24.0, ACCENT);
 
-                ui.label(
-                    egui::RichText::new("Claude Code")
-                        .size(42.0)
-                        .strong()
-                        .color(egui::Color32::WHITE),
-                );
-                if !self.message.is_empty() {
                     ui.label(
-                        egui::RichText::new(&self.message)
-                            .size(24.0)
-                            .color(egui::Color32::from_white_alpha(217)),
+                        egui::RichText::new("Claude Code")
+                            .size(42.0)
+                            .strong()
+                            .color(egui::Color32::WHITE),
                     );
-                }
-                ui.add_space(8.0);
-                ui.label(
-                    egui::RichText::new("Press any key or click to dismiss")
-                        .size(14.0)
-                        .color(egui::Color32::from_white_alpha(128)),
-                );
+                    if !self.message.is_empty() {
+                        ui.label(
+                            egui::RichText::new(&self.message)
+                                .size(24.0)
+                                .color(egui::Color32::from_white_alpha(217)),
+                        );
+                    }
+                    ui.add_space(8.0);
+                    ui.label(
+                        egui::RichText::new("Press any key or click to dismiss")
+                            .size(14.0)
+                            .color(egui::Color32::from_white_alpha(128)),
+                    );
+                });
             });
-        });
 
         // Keep polling so key/click/timeout are handled promptly.
         ctx.request_repaint_after(Duration::from_millis(80));
@@ -176,8 +182,12 @@ fn main() -> eframe::Result<()> {
     };
 
     let options = eframe::NativeOptions {
+        // NOTE: do NOT use with_fullscreen(true) — on macOS that triggers
+        // native fullscreen, which slides the overlay into its own Space
+        // instead of covering the current screen in place. A borderless,
+        // maximized, always-on-top window covers the active screen in place.
         viewport: egui::ViewportBuilder::default()
-            .with_fullscreen(true)
+            .with_maximized(true)
             .with_decorations(false)
             .with_transparent(true)
             .with_window_level(egui::WindowLevel::AlwaysOnTop)
