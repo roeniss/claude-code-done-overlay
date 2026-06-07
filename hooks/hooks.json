@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/notify.sh\""
+          }
+        ],
+        "description": "Show fullscreen overlay notification when Claude Code finishes responding",
+        "id": "stop:claude-code-done-overlay"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/notify.sh\""
+          }
+        ],
+        "description": "Show fullscreen overlay notification when Claude Code asks user a question",
+        "id": "pre:ask-user:claude-code-done-overlay"
+      }
+    ]
+  }
+}
