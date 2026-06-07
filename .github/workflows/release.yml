@@ -21,7 +21,7 @@ jobs:
           lipo -create -output claude-code-done-overlay-macos-universal \
             target/aarch64-apple-darwin/release/claude-code-done-overlay \
             target/x86_64-apple-darwin/release/claude-code-done-overlay
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: claude-code-done-overlay-macos-universal
           path: claude-code-done-overlay-macos-universal
@@ -40,7 +40,7 @@ jobs:
         run: |
           cargo build --release
           cp target/release/claude-code-done-overlay claude-code-done-overlay-linux-x86_64
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: claude-code-done-overlay-linux-x86_64
           path: claude-code-done-overlay-linux-x86_64
@@ -59,7 +59,7 @@ jobs:
         run: |
           cargo build --release
           cp target/release/claude-code-done-overlay claude-code-done-overlay-linux-aarch64
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: claude-code-done-overlay-linux-aarch64
           path: claude-code-done-overlay-linux-aarch64
