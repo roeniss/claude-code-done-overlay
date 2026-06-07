@@ -79,7 +79,7 @@ jobs:
           cd dist
           sha256sum claude-code-done-overlay-* > SHA256SUMS
           cat SHA256SUMS
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/claude-code-done-overlay-macos-universal
