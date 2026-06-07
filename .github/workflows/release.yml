@@ -1,0 +1,88 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build universal binary
+        run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+          lipo -create -output claude-code-done-overlay-macos-universal \
+            target/aarch64-apple-darwin/release/claude-code-done-overlay \
+            target/x86_64-apple-darwin/release/claude-code-done-overlay
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claude-code-done-overlay-macos-universal
+          path: claude-code-done-overlay-macos-universal
+
+  linux-x86_64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install GUI/audio dev libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev libxkbcommon-dev \
+            libwayland-dev libgl1-mesa-dev libxcb1-dev libx11-dev
+      - name: Build
+        run: |
+          cargo build --release
+          cp target/release/claude-code-done-overlay claude-code-done-overlay-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claude-code-done-overlay-linux-x86_64
+          path: claude-code-done-overlay-linux-x86_64
+
+  linux-aarch64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install GUI/audio dev libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev libxkbcommon-dev \
+            libwayland-dev libgl1-mesa-dev libxcb1-dev libx11-dev
+      - name: Build
+        run: |
+          cargo build --release
+          cp target/release/claude-code-done-overlay claude-code-done-overlay-linux-aarch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claude-code-done-overlay-linux-aarch64
+          path: claude-code-done-overlay-linux-aarch64
+
+  release:
+    needs: [macos, linux-x86_64, linux-aarch64]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Generate checksums
+        run: |
+          cd dist
+          sha256sum claude-code-done-overlay-* > SHA256SUMS
+          cat SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/claude-code-done-overlay-macos-universal
+            dist/claude-code-done-overlay-linux-x86_64
+            dist/claude-code-done-overlay-linux-aarch64
+            dist/SHA256SUMS

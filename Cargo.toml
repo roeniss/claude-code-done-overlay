@@ -1,0 +1,23 @@
+[package]
+name = "claude-code-done-overlay"
+version = "1.0.0"
+edition = "2021"
+description = "Fullscreen overlay notification when Claude Code finishes responding"
+repository = "https://github.com/roeniss/claude-code-done-overlay"
+license = "MIT"
+
+[[bin]]
+name = "claude-code-done-overlay"
+path = "src/main.rs"
+
+[dependencies]
+eframe = "0.29"
+rodio = { version = "0.19", default-features = false }
+fs2 = "0.4"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"
