@@ -12,7 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 eframe = "0.29"
-rodio = { version = "0.19", default-features = false }
+rodio = { version = "0.22", default-features = false }
 fs2 = "0.4"
 
 [profile.release]
