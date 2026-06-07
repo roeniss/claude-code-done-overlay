@@ -52,10 +52,11 @@ bash ~/.claude/plugins/cache/claude-code-done-overlay/claude-code-done-overlay/*
 
 ```bash
 claude plugin marketplace update roeniss
-claude plugin update claude-code-done-overlay
+claude plugin update claude-code-done-overlay@roeniss
 ```
 
-적용하려면 Claude Code를 재시작한다.
+적용하려면 Claude Code를 재시작한다. (`claude plugin update`는 `<plugin>@<marketplace>`
+형식이 필요하다 — bare 이름은 해석되지 않는다.)
 
 ## 삭제
 

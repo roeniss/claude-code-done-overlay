@@ -52,10 +52,11 @@ Duplicate prevention: if an overlay is already showing, a new invocation does no
 
 ```bash
 claude plugin marketplace update roeniss
-claude plugin update claude-code-done-overlay
+claude plugin update claude-code-done-overlay@roeniss
 ```
 
-Restart Claude Code to apply.
+Restart Claude Code to apply. (`claude plugin update` requires the
+`<plugin>@<marketplace>` form — the bare name is not resolved.)
 
 ## Uninstall
 
