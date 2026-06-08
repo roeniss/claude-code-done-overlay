@@ -145,9 +145,8 @@ impl eframe::App for OverlayApp {
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
         // The dark tint is applied here (uniform, known alpha) rather than via a
         // semi-transparent panel fill — over a transparent window an egui fill
-        // composites much lighter than its nominal alpha. ~0.90 matches the
-        // look of the original AppKit overlay.
-        [0.0, 0.0, 0.0, 0.95]
+        // composites much lighter than its nominal alpha.
+        [0.0, 0.0, 0.0, 0.75]
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
