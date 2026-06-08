@@ -33,24 +33,22 @@ Consequences:
    - `.claude-plugin/marketplace.json` → `plugins[0].version`
    - `Cargo.toml` → `[package] version`
 
-2. Commit the bump:
+2. Commit and push to `main`:
    ```bash
-   git add -A && git commit -m "Release v1.1.0"
+   git add -A && git commit -m "Release v1.1.0" && git push origin main
    ```
 
-3. Tag and push (the tag is what triggers the build):
-   ```bash
-   git tag v1.1.0
-   git push origin main v1.1.0
-   ```
-
-4. The `release` workflow (`.github/workflows/release.yml`) builds the macOS
-   universal binary (arm64 + x86_64 via `lipo`) and Linux `x86_64` / `aarch64`
-   binaries, generates `SHA256SUMS`, and publishes the `v1.1.0` Release.
-   Watch it:
+3. **That's it.** The `release` workflow (`.github/workflows/release.yml`)
+   triggers on the push, reads the version from `plugin.json`, and — if no
+   release exists for it yet — builds the macOS universal binary
+   (arm64 + x86_64 via `lipo`) and Linux `x86_64` / `aarch64` binaries,
+   generates `SHA256SUMS`, and publishes the `v1.1.0` Release (creating the
+   tag automatically). If the version already has a release, the workflow
+   no-ops. Watch it:
    ```bash
    gh run watch "$(gh run list --workflow=release.yml -L1 --json databaseId --jq '.[0].databaseId')" --exit-status
    ```
+   > Prefer to cut it by hand? Pushing a `v1.1.0` tag also triggers a release.
 
 ## Verify the release
 

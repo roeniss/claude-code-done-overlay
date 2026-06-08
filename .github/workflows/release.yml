@@ -1,13 +1,48 @@
 name: release
 
+# Auto-releases on a version bump: push to main and, if no release exists yet
+# for the version in .claude-plugin/plugin.json, build all targets and publish
+# it (creating the v<version> tag). Pushing a v* tag manually also works.
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.decide.outputs.release }}
+      tag: ${{ steps.decide.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="${GITHUB_REF#refs/tags/}"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "Tag push: releasing $tag"
+          else
+            ver=$(grep -m1 '"version"' .claude-plugin/plugin.json \
+              | sed -E 's/.*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/')
+            tag="v$ver"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              echo "Release $tag already exists — skipping."
+            else
+              echo "release=true" >> "$GITHUB_OUTPUT"
+              echo "New version $tag — will release."
+            fi
+          fi
+
   macos:
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +62,8 @@ jobs:
           path: claude-code-done-overlay-macos-universal
 
   linux-x86_64:
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +83,8 @@ jobs:
           path: claude-code-done-overlay-linux-x86_64
 
   linux-aarch64:
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -65,7 +104,8 @@ jobs:
           path: claude-code-done-overlay-linux-aarch64
 
   release:
-    needs: [macos, linux-x86_64, linux-aarch64]
+    needs: [prepare, macos, linux-x86_64, linux-aarch64]
+    if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -81,6 +121,7 @@ jobs:
           cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
             dist/claude-code-done-overlay-macos-universal
             dist/claude-code-done-overlay-linux-x86_64
