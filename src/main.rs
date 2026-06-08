@@ -1,9 +1,9 @@
 //! Fullscreen overlay notification shown when Claude Code finishes responding.
 //!
 //! Cross-platform (macOS + Linux/X11) rewrite of the original AppKit overlay,
-//! built on eframe (egui + winit). Draws a translucent dark fullscreen panel
-//! with a centered message, plays a short chime, and dismisses on any key or
-//! click (or after an optional timeout).
+//! built on eframe (egui + winit). Covers the active screen with a dark
+//! translucent overlay and a centered message, plays the system notification
+//! sound, and dismisses on any key or click (or after an optional timeout).
 
 use std::time::{Duration, Instant};
 
@@ -70,41 +70,75 @@ fn acquire_lock() -> Option<std::fs::File> {
 struct OverlayApp {
     message: String,
     deadline: Option<Instant>,
-    // Kept alive for the lifetime of the process so the lock/audio are not released early.
+    // Number of initial frames during which we keep grabbing keyboard focus —
+    // a window launched from a background process is often not made key, so a
+    // single Focus request can be missed.
+    focus_frames: u32,
+    // Kept alive for the lifetime of the process so the lock is not released early.
     _lock: std::fs::File,
-    _audio: Option<rodio::OutputStream>,
 }
 
 impl OverlayApp {
     fn new(message: String, timeout: Option<u64>, lock: std::fs::File) -> Self {
-        let audio = play_chime();
+        play_sound();
         Self {
             message,
             deadline: timeout.map(|s| Instant::now() + Duration::from_secs(s)),
+            focus_frames: 10,
             _lock: lock,
-            _audio: audio,
         }
     }
 }
 
-/// Play a short two-tone chime. Returns the output stream, which must be kept
-/// alive until playback finishes. Failures are non-fatal (silent).
-fn play_chime() -> Option<rodio::OutputStream> {
-    use rodio::source::{SineWave, Source};
-    let (stream, handle) = rodio::OutputStream::try_default().ok()?;
-    let sink = rodio::Sink::try_new(&handle).ok()?;
-    sink.append(
-        SineWave::new(880.0)
-            .take_duration(Duration::from_millis(120))
-            .amplify(0.20),
-    );
-    sink.append(
-        SineWave::new(1174.7)
-            .take_duration(Duration::from_millis(150))
-            .amplify(0.20),
-    );
-    sink.detach();
-    Some(stream)
+/// Play the notification sound, matching the OS. Best-effort, non-blocking,
+/// non-fatal — spawns a player process and returns immediately.
+fn play_sound() {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("afplay")
+            .arg("/System/Library/Sounds/Ping.aiff")
+            .spawn();
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        // Try common Linux sound players; ignore if none are present.
+        let candidates: [(&str, &[&str]); 2] = [
+            ("canberra-gtk-play", &["-i", "message"]),
+            (
+                "paplay",
+                &["/usr/share/sounds/freedesktop/stereo/message.oga"],
+            ),
+        ];
+        for (cmd, cmd_args) in candidates {
+            if std::process::Command::new(cmd)
+                .args(cmd_args)
+                .spawn()
+                .is_ok()
+            {
+                break;
+            }
+        }
+    }
+}
+
+/// Load the platform's native UI font so text matches the OS — egui's bundled
+/// font otherwise looks foreign. Best-effort; on failure egui keeps its default.
+fn install_fonts(ctx: &egui::Context) {
+    #[cfg(target_os = "macos")]
+    let path = "/System/Library/Fonts/SFNS.ttf";
+    #[cfg(not(target_os = "macos"))]
+    let path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+
+    if let Ok(bytes) = std::fs::read(path) {
+        let mut fonts = egui::FontDefinitions::default();
+        fonts
+            .font_data
+            .insert("system".to_owned(), egui::FontData::from_owned(bytes));
+        if let Some(family) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
+            family.insert(0, "system".to_owned());
+        }
+        ctx.set_fonts(fonts);
+    }
 }
 
 impl eframe::App for OverlayApp {
@@ -113,10 +147,17 @@ impl eframe::App for OverlayApp {
         // semi-transparent panel fill — over a transparent window an egui fill
         // composites much lighter than its nominal alpha. ~0.90 matches the
         // look of the original AppKit overlay.
-        [0.0, 0.0, 0.0, 0.90]
+        [0.0, 0.0, 0.0, 0.95]
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // Pull keyboard focus to the overlay for the first few frames, so key
+        // presses dismiss it (a background-launched window is often not key).
+        if self.focus_frames > 0 {
+            self.focus_frames -= 1;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
+
         // Dismiss on any key press or pointer click.
         let dismissed = ctx.input(|i| {
             i.pointer.any_pressed()
@@ -139,10 +180,14 @@ impl eframe::App for OverlayApp {
                     ui.spacing_mut().item_spacing.y = 16.0;
                     ui.add_space(avail * 0.32);
 
-                    // Accent dot — drawn (not a glyph) so it renders regardless of fonts.
+                    // Accent icon — orange ring + filled center dot, drawn (not a
+                    // glyph) so it renders regardless of fonts.
                     let (rect, _) =
                         ui.allocate_exact_size(egui::vec2(56.0, 56.0), egui::Sense::hover());
-                    ui.painter().circle_filled(rect.center(), 24.0, ACCENT);
+                    let center = rect.center();
+                    ui.painter()
+                        .circle_stroke(center, 20.0, egui::Stroke::new(4.0, ACCENT));
+                    ui.painter().circle_filled(center, 8.0, ACCENT);
 
                     ui.label(
                         egui::RichText::new("Claude Code")
@@ -198,6 +243,9 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "Claude Code",
         options,
-        Box::new(move |_cc| Ok(Box::new(OverlayApp::new(args.message, args.timeout, lock)))),
+        Box::new(move |cc| {
+            install_fonts(&cc.egui_ctx);
+            Ok(Box::new(OverlayApp::new(args.message, args.timeout, lock)))
+        }),
     )
 }
