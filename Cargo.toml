@@ -11,7 +11,7 @@ name = "claude-code-done-overlay"
 path = "src/main.rs"
 
 [dependencies]
-eframe = "0.29"
+eframe = "0.35"
 fs2 = "0.4"
 
 [profile.release]
